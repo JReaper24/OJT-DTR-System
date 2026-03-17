@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OJT DTR System - Daily Time Record</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- SVG Gradient Definitions -->
+    <svg class="progress-svg-defs">
+        <defs>
+            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#2563eb" />
+                <stop offset="100%" style="stop-color:#10b981" />
+            </linearGradient>
+        </defs>
+    </svg>
+    <div class="container">
+        <header>
+            <h1>📋 OJT Daily Time Record System</h1>
+            <p class="subtitle">Track your training hours automatically</p>
+            
+            <!-- Sign In/Out Section -->
+            <div class="auth-section" id="authSection">
+                <div class="signed-in-info" id="signedInInfo" style="display: none;">
+                    <span class="current-student">👤 Signed in as: <strong id="currentStudentName">-</strong></span>
+                    <button id="settingsBtn" class="btn btn-sm btn-info">⚙️ Settings</button>
+                    <button id="signOutBtn" class="btn btn-sm btn-warning">🚪 Sign Out</button>
+                </div>
+                <div class="no-student" id="noStudent" style="display: none;">
+                    <button id="signInBtn" class="btn btn-primary">🔑 Sign In</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Student Switch Modal -->
+        <div id="studentSwitchModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <!-- View: Student List -->
+                <div id="studentListView">
+                    <h2>🔄 Switch Student</h2>
+                    <p>Select a student to sign in:</p>
+                    <div id="studentList" class="student-list">
+                        <!-- Student list will be populated here -->
+                    </div>
+                    <div class="modal-buttons">
+                        <button id="addNewStudentBtn" class="btn btn-success">➕ Add New Student</button>
+                        <button id="closeSwitchModalBtn" class="btn btn-danger">Cancel</button>
+                    </div>
+                </div>
+                
+                <!-- View: Add New Student Form -->
+                <div id="addStudentView" style="display: none;">
+                    <h2>➕ Add New Student</h2>
+                    <form id="modalStudentForm">
+                        <div class="form-group">
+                            <label for="modalStudentName">Student Name:</label>
+                            <input type="text" id="modalStudentName" placeholder="Enter student name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="modalRequiredHours">Required Hours:</label>
+                            <input type="number" id="modalRequiredHours" placeholder="e.g., 500" required min="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="modalCompanyName">Company Name:</label>
+                            <input type="text" id="modalCompanyName" placeholder="Enter company name">
+                        </div>
+                        <div class="form-group">
+                            <label for="modalUsername">Create Username:</label>
+                            <input type="text" id="modalUsername" placeholder="Enter username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="modalPassword">Create Password:</label>
+                            <input type="password" id="modalPassword" placeholder="Enter password" required>
+                        </div>
+                        <div class="modal-buttons">
+                            <button type="submit" class="btn btn-success">Create Student</button>
+                            <button type="button" id="backToListBtn" class="btn btn-info">Back to List</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Info Section -->
+        <section class="student-section">
+            <h2 id="studentSectionTitle">👤 Edit Profile</h2>
+            <form id="studentForm" class="student-form">
+                <input type="hidden" id="studentId">
+                <div class="form-group">
+                    <label for="studentName">Student Name:</label>
+                    <input type="text" id="studentName" placeholder="Enter student name" required>
+                </div>
+                <div class="form-group">
+                    <label for="requiredHours">Required Hours:</label>
+                    <input type="number" id="requiredHours" placeholder="e.g., 500" required min="1" readonly title="Required hours cannot be changed after registration">
+                </div>
+                <div class="form-group">
+                    <label for="companyName">Company Name:</label>
+                    <input type="text" id="companyName" placeholder="Enter company name">
+                </div>
+                <button type="submit" class="btn btn-primary">💾 Update Profile</button>
+            </form>
+        </section>
+
+        <!-- Time Record Section -->
+        <section class="dtr-section" id="dtrSection" style="display: none;">
+            <h2>⏰ Daily Time Record</h2>
+            
+            <!-- Calendar View -->
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <button id="prevMonth" class="btn btn-sm btn-info">◀ Prev</button>
+                    <h3 id="currentMonthYear">Month Year</h3>
+                    <button id="nextMonth" class="btn btn-sm btn-info">Next ▶</button>
+                </div>
+                <div class="calendar-weekdays">
+                    <div>Sun</div>
+                    <div>Mon</div>
+                    <div>Tue</div>
+                    <div>Wed</div>
+                    <div>Thu</div>
+                    <div>Fri</div>
+                    <div>Sat</div>
+                </div>
+                <div class="calendar-days" id="calendarDays">
+                    <!-- Calendar days will be generated here -->
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="summary-cards">
+                <div class="card gained">
+                    <div class="card-icon">⏱️</div>
+                    <h3>✅ Gained Hours</h3>
+                    <p class="hours" id="gainedHours">0</p>
+                    <span>hours completed</span>
+                </div>
+                <div class="card remaining">
+                    <div class="card-icon">📌</div>
+                    <h3>⏳ Remaining Hours</h3>
+                    <p class="hours" id="remainingHours">0</p>
+                    <span>hours to go</span>
+                </div>
+                <div class="card progress-card">
+                    <div class="card-icon">📈</div>
+                    <h3>📊 Progress</h3>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <p class="percentage" id="progressPercent">0%</p>
+                </div>
+                <div class="card days-remaining">
+                    <div class="card-icon">🗓️</div>
+                    <h3>📅 Days Remaining</h3>
+                    <p class="hours" id="daysRemaining">0</p>
+                    <span>working days (Mon-Sat)</span>
+                </div>
+                <div class="card estimated-end">
+                    <div class="card-icon">🎯</div>
+                    <h3>🎯 Estimated End Date</h3>
+                    <p class="hours" id="estimatedEndDate">-</p>
+                    <span>based on 8hrs/day</span>
+                </div>
+            </div>
+
+            <!-- Add Time Record Form -->
+            <div class="add-record-form">
+                <h3>➕ Add Daily Time Record</h3>
+                <form id="dtrForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="date">📅 Date:</label>
+                            <input type="date" id="date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="timeIn">🏃 Time In (Morning):</label>
+                            <input type="time" id="timeIn" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="timeOut">🏁 Time Out (Evening):</label>
+                            <input type="time" id="timeOut" required>
+                        </div>
+                    </div>
+                    <div class="form-row options-row">
+                        <div class="form-group checkbox-group">
+                            <label for="isX2" class="checkbox-label">
+                                <input type="checkbox" id="isX2">
+                                <span>🎉 x2 Holiday</span>
+                            </label>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <label for="isOT" class="checkbox-label">
+                                <input type="checkbox" id="isOT">
+                                <span>🌙 Overtime (OT)</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">Add Time Record</button>
+                </form>
+            </div>
+
+            <!-- DTR Table -->
+            <div class="table-container">
+                <h3>📝 Time Records</h3>
+                <table id="dtrTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time In</th>
+                            <th>Time Out</th>
+                            <th>Total Hours</th>
+                            <th>Net Hours (After Lunch)</th>
+                            <th>Options</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dtrTableBody">
+                        <!-- Records will be inserted here -->
+                    </tbody>
+                </table>
+                <p id="noRecords" class="no-records">No time records yet. Add your first record above!</p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button id="exportExcelBtn" class="btn btn-success">📊 Export as Excel</button>
+                <button id="exportPdfBtn" class="btn btn-primary">📄 Export as Word</button>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>💡 Note: 1 hour is automatically deducted for lunch break daily.</p>
+            <p>Morning: Time In | Evening: Time Out</p>
+        </footer>
+    </div>
+
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <!-- docx library for Word Document Export -->
+    <script src="https://unpkg.com/docx@7.1.0/build/index.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <!-- Date Click Modal -->
+    <div id="dateClickModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="selectedDateTitle">📅 Add Time Record</h2>
+                <button id="closeDateModal" class="btn btn-sm btn-danger">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="dateClickForm">
+                    <input type="hidden" id="modalDate">
+                    <div class="form-group">
+                        <label for="modalTimeIn">🏃 Time In (Morning):</label>
+                        <input type="time" id="modalTimeIn" value="09:00" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="modalTimeOut">🏁 Time Out (Evening):</label>
+                        <input type="time" id="modalTimeOut" value="17:00" required>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label for="modalIsX2" class="checkbox-label">
+                            <input type="checkbox" id="modalIsX2">
+                            <span>🎉 x2 Holiday</span>
+                        </label>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label for="modalIsOT" class="checkbox-label">
+                            <input type="checkbox" id="modalIsOT">
+                            <span>🌙 Overtime (OT)</span>
+                        </label>
+                    </div>
+                    <div class="modal-buttons">
+                        <button type="submit" class="btn btn-success">✅ Add Record</button>
+                        <button type="button" id="viewDateRecords" class="btn btn-info">📋 View Records</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>⚙️ Settings</h2>
+                <button id="closeSettingsModal" class="btn btn-sm btn-danger">✕</button>
+            </div>
+            <div class="modal-body settings-modal">
+                <button id="editProfileBtn" class="settings-option">
+                    <span class="settings-icon">👤</span>
+                    <span class="settings-text">
+                        <strong>Edit Profile</strong>
+                        <small>Update your personal information</small>
+                    </span>
+                </button>
+                <button id="settingsResetStudentBtn" class="settings-option">
+                    <span class="settings-icon">🔄</span>
+                    <span class="settings-text">
+                        <strong>Reset Student</strong>
+                        <small>Clear current student and start fresh</small>
+                    </span>
+                </button>
+                <button id="deleteAllRecordsBtn" class="settings-option settings-danger">
+                    <span class="settings-icon">🗑️</span>
+                    <span class="settings-text">
+                        <strong>Delete All Records</strong>
+                        <small>Remove all time records (irreversible)</small>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Edit Modal -->
+    <div id="profileModal" class="modal" style="display: none;">
+        <div class="modal-content profile-modal">
+            <div class="modal-header">
+                <h2>👤 Edit Profile</h2>
+                <button id="closeProfileModal" class="btn btn-sm btn-danger">✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- Tab Navigation -->
+                <div class="profile-tabs">
+                    <button class="profile-tab active" data-tab="personal">📝 Personal Info</button>
+                    <button class="profile-tab" data-tab="credentials">🔐 Credentials</button>
+                </div>
+                
+                <!-- Personal Information Section -->
+                <div class="profile-content active" id="personalTab">
+                    <form id="profileInfoForm">
+                        <div class="form-group">
+                            <label for="profileName">Full Name</label>
+                            <input type="text" id="profileName" required placeholder="Enter your full name">
+                        </div>
+                        <div class="form-group">
+                            <label for="profileCompany">Company Name</label>
+                            <input type="text" id="profileCompany" placeholder="Enter company name">
+                        </div>
+                        <div class="form-group">
+                            <label for="profileRequiredHours">Required Hours</label>
+                            <input type="number" id="profileRequiredHours" readonly title="Cannot be changed">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">💾 Save Changes</button>
+                    </form>
+                </div>
+                
+                <!-- Change Username/Password Section -->
+                <div class="profile-content" id="credentialsTab">
+                    <form id="profileCredentialsForm">
+                        <div class="form-group">
+                            <label for="currentPassword">Current Password</label>
+                            <input type="password" id="currentPassword" placeholder="Enter current password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="newUsername">New Username</label>
+                            <input type="text" id="newUsername" placeholder="Enter new username">
+                        </div>
+                        <div class="form-group">
+                            <label for="newPassword">New Password</label>
+                            <input type="password" id="newPassword" placeholder="Enter new password" minlength="4">
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirm New Password</label>
+                            <input type="password" id="confirmPassword" placeholder="Confirm new password">
+                        </div>
+                        <button type="submit" class="btn btn-info btn-block">🔑 Update Credentials</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
